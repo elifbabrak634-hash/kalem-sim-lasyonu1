@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalem Kutuları – Tekrarlı Toplama</title>
+<style>
+:root{--navy:#244c72;--blue:#2563eb;--green:#16834c;--ink:#203044;--muted:#617184;--paper:#fff8e9;--line:#d8e0e8}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+main{max-width:1050px;margin:0 auto;padding:22px}
+header{background:var(--navy);color:#fff;padding:24px;border-radius:18px;margin-bottom:18px}
+h1{font-size:clamp(26px,4vw,38px);margin:0 0 8px}header p{margin:0;color:#e1ecf5;font-size:18px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 3px 12px #1b35500a}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:18px}.control{background:#f4f7fb;border-radius:12px;padding:16px}
+.control label{display:block;font-weight:700;margin-bottom:12px}.stepper{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.stepper strong{font-size:26px;color:var(--blue)}button{border:0;border-radius:10px;padding:12px 17px;font-size:17px;font-weight:700;cursor:pointer}
+.stepper button{background:#e5edf7;color:#244c72;font-size:24px;min-width:48px}.stepper button:disabled{opacity:.35;cursor:not-allowed}
+.section-title{font-size:23px;margin:0 0 14px}.boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pencil-box{background:var(--paper);border:2px solid #b58a54;border-radius:14px;padding:14px;text-align:center;min-height:142px}
+.box-head{display:flex;justify-content:space-between;color:#80572b;font-weight:700;margin-bottom:12px}
+.pencils{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;justify-items:center;align-items:center;min-height:52px}
+.pencil{font-size:27px;line-height:1.2}.count{color:#80572b;font-weight:700;margin-top:10px}
+.question{background:#edf2f7;border-radius:14px;padding:18px;text-align:center;margin-top:18px}.question p{margin:0 0 8px;font-size:18px}.question strong{font-size:30px;color:#718096}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.primary{background:var(--blue);color:white;flex:1}.secondary{background:#e8edf3;color:#26384b}
+.answer{display:none;border:2px solid #cfe8d7;border-radius:14px;padding:18px;margin-top:16px}.answer.show{display:block}.answer h3{margin:0 0 10px}.equation{text-align:center;font-size:clamp(22px,4vw,32px);font-weight:800;color:var(--blue);overflow-wrap:anywhere;margin:12px 0}.total{color:var(--green);font-size:34px;text-align:center;font-weight:800}.hint{text-align:center;color:var(--muted);font-size:15px}.footer{text-align:center;color:var(--muted);font-size:14px;padding:10px}
+@media(max-width:700px){main{padding:12px}.controls{grid-template-columns:1fr}.boxes{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:14px}}
+@media print{body{background:white}button{display:none}.panel{box-shadow:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>✏️ KIRTASİYE DÜKKÂNI</h1><p>Kalem Kutularını Dolduralım! · Tekrarlı Toplama Simülasyonu</p></header>
+<section class="panel">
+<h2 class="section-title">1. Kutuları birlikte oluşturalım</h2>
+<div class="controls">
+ <div class="control"><label for="boxCount">Dükkânda kaç kutu kalem var?</label><div class="stepper"><button id="boxMinus" aria-label="Kutu sayısını azalt">−</button><strong id="boxValue">3 kutu</strong><button id="boxPlus" aria-label="Kutu sayısını artır">+</button></div></div>
+ <div class="control"><label for="penCount">Her kutuda kaç kalem var?</label><div class="stepper"><button id="penMinus" aria-label="Kalem sayısını azalt">−</button><strong id="penValue">4 kalem</strong><button id="penPlus" aria-label="Kalem sayısını artır">+</button></div></div>
+</div>
+</section>
+<section class="panel">
+<h2 class="section-title">2. Kalem kutularını inceleyelim</h2>
+<div id="boxes" class="boxes" aria-live="polite"></div>
+<div class="question"><p>Bütün kutularda toplam kaç kalem var?</p><strong id="questionMark">? Kalem</strong></div>
+<div class="actions"><button class="primary" id="reveal">Toplam kalem sayısını bul</button><button class="secondary" id="reset">Baştan başla</button></div>
+<div class="answer" id="answer" aria-live="polite">
+ <h3>3. Tekrarlı toplama</h3><div class="equation" id="addition"></div>
+ <p class="hint">Her kutudaki kalemleri tekrar tekrar topluyoruz.</p>
+ <hr style="border:0;border-top:1px solid #d8e0e8;margin:18px 0">
+ <h3>4. Toplam kalem sayısı</h3><div class="total" id="total"></div>
+ <hr style="border:0;border-top:1px solid #d8e0e8;margin:18px 0">
+ <h3>5. Çarpma işlemiyle kısa gösterim</h3><div class="equation" id="multiplication"></div>
+ <p class="hint">Kutu sayısı × Her kutudaki kalem sayısı = Toplam kalem sayısı</p>
+</div>
+</section>
+<div class="footer">5. sınıf matematik · Eşit gruplar ve tekrarlı toplama</div>
+</main>
+<script>
+let boxCount=3, penCount=4;
+const $=id=>document.getElementById(id);
+function render(){
+ $('boxValue').textContent=boxCount+' kutu';$('penValue').textContent=penCount+' kalem';
+ $('boxMinus').disabled=boxCount<=1;$('boxPlus').disabled=boxCount>=6;
+ $('penMinus').disabled=penCount<=1;$('penPlus').disabled=penCount>=8;
+ $('boxes').innerHTML='';
+ for(let b=1;b<=boxCount;b++){
+  const card=document.createElement('div');card.className='pencil-box';
+  const head=document.createElement('div');head.className='box-head';head.innerHTML=`<span>Kutu ${b}</span><span>▣</span>`;
+  const pencils=document.createElement('div');pencils.className='pencils';
+  for(let p=0;p<penCount;p++){const pencil=document.createElement('span');pencil.className='pencil';pencil.textContent='✏️';pencil.setAttribute('aria-label','Kalem');pencils.appendChild(pencil)}
+  const count=document.createElement('div');count.className='count';count.textContent=penCount+' kalem';
+  card.append(head,pencils,count);$('boxes').appendChild(card);
+ }
+ $('answer').classList.remove('show');$('questionMark').textContent='? Kalem';
+}
+function reveal(){const total=boxCount*penCount;$('addition').textContent=Array(boxCount).fill(penCount).join(' + ');$('total').textContent=total+' kalem';$('multiplication').textContent=`${boxCount} × ${penCount} = ${total}`;$('questionMark').textContent=total+' kalem';$('answer').classList.add('show')}
+$('boxMinus').onclick=()=>{if(boxCount>1){boxCount--;render()}};
+$('boxPlus').onclick=()=>{if(boxCount<6){boxCount++;render()}};
+$('penMinus').onclick=()=>{if(penCount>1){penCount--;render()}};
+$('penPlus').onclick=()=>{if(penCount<8){penCount++;render()}};
+$('reveal').onclick=reveal;
+$('reset').onclick=()=>{boxCount=3;penCount=4;render()};
+render();
+</script>
+</body>
+</html>
